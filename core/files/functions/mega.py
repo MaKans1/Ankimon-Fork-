@@ -245,19 +245,67 @@ def engine(engine_mon, pobj, level=None):
     return engine_mon
 
 
+_API_IDS = None
+
+
+def _api_id(key):
+    """PokeAPI's id for a Mega sprite key ("376-mega" -> 10076, "6-mega-x" -> 10034), or None.
+    The sprite download files the official animated Megas under these ids (user 2026-11-27)."""
+    global _API_IDS
+    if _API_IDS is None:
+        _API_IDS = {}
+        try:
+            import csv
+            path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "data_files", "pokemon.csv")
+            with open(path, encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    ident = r.get("identifier") or ""
+                    if "-mega" in ident:
+                        suffix = ident[ident.index("-mega") + 1:]
+                    elif ident.endswith("-primal"):
+                        suffix = "primal"
+                    else:
+                        continue
+                    _API_IDS["%s-%s" % (r.get("species_id"), suffix)] = r.get("id")
+        except Exception:
+            pass
+    return _API_IDS.get(key)
+
+
 def sprite_path(pobj, side, sprite_type):
     """Today's Mega's sprite - or a rematched leader's (pobj.mega_form) - shiny if it has
-    one, or None. A missing back sprite falls back to the front one (the HUD mirrors yours)."""
+    one, or None. A missing back sprite falls back to the front one (the HUD mirrors yours).
+    GIFs: the Mega's own for that side, else PokeAPI's under its form id (Mega Metagross 10076)."""
     form = getattr(pobj, "mega_form", None) or form_for(getattr(pobj, "individual_id", None), getattr(pobj, "id", None))
     if not form:
         return None
-    from .sprite_functions import get_sprite_path, SUBSTITUTE_PATH
+    from .sprite_functions import get_sprite_path, SUBSTITUTE_PATH, _try_gendered
     key = sprite_key(form)
+    api = _api_id(key) if sprite_type == "gif" else None
+    female = getattr(pobj, "gender", None) == "F"
     for shiny in ((True, False) if getattr(pobj, "shiny", False) else (False,)):
+        if sprite_type == "gif":
+            for k in (key, api):
+                p = k and _try_gendered(side == "back", k, True, shiny, female)
+                if p:
+                    return p
         p = get_sprite_path(side, sprite_type, key, shiny, getattr(pobj, "gender", None))
         if p and p != SUBSTITUTE_PATH:
             return p
     return None
+
+
+def look(individual_id, species_id, shiny=False, gender=None, side="front", sprite_type="png"):
+    """Today's Mega's sprite for a stored Pokemon (shiny if it is), or None - for the windows
+    that draw it from its record, not a battle object (user 2026-11-21: the team window showed
+    a shiny Mega Metagross buddy as a plain shiny Metagross)."""
+    try:
+        from types import SimpleNamespace
+        return sprite_path(SimpleNamespace(individual_id=individual_id, id=species_id, shiny=bool(shiny),
+                                           gender=gender, mega_form=None), side, sprite_type)
+    except Exception:
+        return None
 
 
 # ------------------------------------------------------------ getting them --

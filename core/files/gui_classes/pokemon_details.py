@@ -188,6 +188,12 @@ def PokemonCollectionDetails(
         pkmnimage_path = get_sprite_path(
             "front", "gif" if gif_in_collection else "png", id, shiny, gender, form=_unown_form
         )
+        try:        # today's Mega looks like one in its details too (user 2026-11-21)
+            from ..functions import mega as _mega
+            pkmnimage_path = _mega.look(individual_id, id, shiny, gender, "front",
+                                        "gif" if gif_in_collection else "png") or pkmnimage_path
+        except Exception:
+            pass
 
         if gif_in_collection:
             pkmnimage_label = MovieSplashLabel(pkmnimage_path)

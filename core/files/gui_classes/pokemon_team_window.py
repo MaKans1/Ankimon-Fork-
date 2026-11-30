@@ -1,6 +1,15 @@
 from ..functions.sprite_functions import get_sprite_path
 
 
+def _mega_look(p):
+    """Today's Mega's sprite for this Pokemon, or None (functions/mega.py)."""
+    try:
+        from ..functions import mega
+        return mega.look(p.get("individual_id"), p.get("id"), p.get("shiny"), p.get("gender"))
+    except Exception:
+        return None
+
+
 def _unown_sfx(p):
     """Ankimon 2.6: " B" after an Unown's name (functions/unown.py)."""
     try:
@@ -172,12 +181,13 @@ class PokemonTeamDialog(QDialog):
     def _search_entry(self, p):
         """One Pokémon as a poke_search entry (sprites cached per look)."""
         from ..functions import poke_search as PS
-        look = (p.get('id'), bool(p.get('shiny')), p.get('gender'), p.get('special_form'))
+        mega_path = _mega_look(p)      # today's Mega looks like one (user 2026-11-21)
+        look = (p.get('id'), bool(p.get('shiny')), p.get('gender'), p.get('special_form'), mega_path)
         pix = self._sprite_cache.get(look)
         if pix is None:
             try:
-                pix = QPixmap(get_sprite_path("front", "png", p['id'], p["shiny"], p["gender"],
-                                              form=p.get('special_form')))
+                pix = QPixmap(mega_path or get_sprite_path("front", "png", p['id'], p["shiny"], p["gender"],
+                                                           form=p.get('special_form')))
             except Exception:
                 pix = None
             self._sprite_cache[look] = pix
@@ -218,6 +228,7 @@ class PokemonTeamDialog(QDialog):
                 try:        # shiny / female / Unown letter, like the picker (user 2026-11-12)
                     sprite_path = get_sprite_path("front", "png", pokemon['id'], bool(pokemon.get('shiny')),
                                                   pokemon.get('gender'), form=pokemon.get('special_form'))
+                    sprite_path = _mega_look(pokemon) or sprite_path
                 except Exception:
                     sprite_path = os.path.join(frontdefault, f"{pokemon['id']}.png")
 
@@ -452,6 +463,7 @@ class PokemonTeamDialog(QDialog):
                 sprite_path = get_sprite_path("front", "png", pokemon['id'],
                                               pokemon["shiny"], pokemon["gender"],
                                               form=pokemon.get("special_form"))
+                sprite_path = _mega_look(pokemon) or sprite_path
                 image_label.setPixmap(QPixmap(sprite_path).scaled(
                     100, 100, Qt.AspectRatioMode.KeepAspectRatio))
                 image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)

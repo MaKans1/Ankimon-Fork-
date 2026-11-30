@@ -69,7 +69,7 @@ DEFAULT_CONFIG = {
     "gui.show_mainpkmn_in_reviewer": 1,
     "gui.hud_hidden_on_startup": False,    
     "gui.team_deck_view": True,
-    "gui.view_main_front": True,
+    "gui.view_main_front": False,       # from the back by default (2026-11-27: front now works for stills too)
     "gui.xp_bar_config": True,
     "gui.xp_bar_location": 2,
     "audio.sound_effects": False,
@@ -254,9 +254,8 @@ class Settings:
         config = self.config
         sound_effects = config.get("audio.sound_effects", False)
 
-        view_main_front = config.get("gui.view_main_front", True)
-        reviewer_image_gif = config.get("gui.reviewer_image_gif", False)
-        self.view_main_front = -1 if view_main_front and reviewer_image_gif else 1
+        view_main_front = config.get("gui.view_main_front", False)
+        self.view_main_front = -1 if view_main_front else 1     # stills or GIFs alike (2026-11-27)
 
         animate_time = config.get("gui.animate_time", False)
         self.animate_time = 0.8 if animate_time else 0
@@ -284,9 +283,8 @@ class Settings:
     def compute_special_variable(self, key):
         # Dynamically compute and return the requested GUI variable
         if key == "view_main_front":
-            view_main_front = self.config.get("gui.view_main_front", True)
-            reviewer_image_gif = self.config.get("gui.reviewer_image_gif", False)
-            return -1 if view_main_front and reviewer_image_gif else 1
+            view_main_front = self.config.get("gui.view_main_front", False)
+            return -1 if view_main_front else 1     # stills or GIFs alike (user 2026-11-27)
 
         elif key == "animate_time":
             animate_time = self.config.get("gui.animate_time", False)

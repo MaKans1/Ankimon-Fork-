@@ -53,7 +53,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 10px;
       font-size: 18px;
       font-weight: bold;
     }
@@ -102,9 +102,11 @@
       justify-items: center;
       align-items: center;
       background: rgba(255, 255, 255, 0.1);
-      padding: 20px;
+      padding: 12px 20px;
       border-radius: 10px;
-      overflow: hidden;
+      overflow-y: auto;     /* bottom row was clipped once the region rows were added (2026-11-27) */
+      overflow-x: hidden;
+      min-height: 0;
       flex: 1;
     }
 
@@ -202,7 +204,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      margin: 20px 0;
+      margin: 8px 0;
       font-size: 16px;
     }
 
@@ -259,7 +261,8 @@
       justify-content: center;
       align-items: center;
       font-size: 16px;
-      margin-top: 20px;
+      margin-top: 10px;
+      flex-shrink: 0;
     }
 
     .footer button {

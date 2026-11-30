@@ -278,11 +278,34 @@ def evo_item_gens():
     return out
 
 
-def item_drops_here(name) -> bool:
-    """False for an evolution item that does nothing in the region you're in."""
+# Fossils (user 2026-11-21): each turns up only in its own region - as a find of its
+# own (utils.random_item) and in the Mart - so every fossil Pokemon can be found.
+FOSSIL_GEN = {"helix-fossil": 1, "dome-fossil": 1, "old-amber": 1,
+              "root-fossil": 3, "claw-fossil": 3,
+              "skull-fossil": 4, "armor-fossil": 4,
+              "cover-fossil": 5, "plume-fossil": 5,
+              "jaw-fossil": 6, "sail-fossil": 6,
+              "fossilized-bird": 8, "fossilized-fish": 8, "fossilized-drake": 8, "fossilized-dino": 8}
+
+
+def fossils_here():
+    """The fossils of the region you're in (every fossil when regions are off)."""
     try:
-        gens = evo_item_gens().get(str(name).lower())
         g = region_gen()
+    except Exception:
+        g = None
+    return sorted(f for f, fg in FOSSIL_GEN.items() if g is None or fg == g)
+
+
+def item_drops_here(name) -> bool:
+    """False for an evolution item that does nothing in the region you're in,
+    or a fossil from another region."""
+    try:
+        n = str(name).lower()
+        g = region_gen()
+        if n in FOSSIL_GEN:
+            return g is None or FOSSIL_GEN[n] == g
+        gens = evo_item_gens().get(n)
         return not gens or g is None or g in gens
     except Exception:
         return True

@@ -98,8 +98,15 @@ class ItemWindow(QWidget):
             "skull-fossil": 408,
             "armor-fossil": 410,
             "cover-fossil": 564,
-            "plume-fossil": 566
+            "plume-fossil": 566,
+            "jaw-fossil": 696,          # Kalos (user 2026-11-21)
+            "sail-fossil": 698
         }
+        # Galar's fossils revive in pairs: a bird or fish half + a drake or dino half
+        self.galar_fossils = {("fossilized-bird", "fossilized-drake"): 880,
+                              ("fossilized-bird", "fossilized-dino"): 881,
+                              ("fossilized-fish", "fossilized-drake"): 882,
+                              ("fossilized-fish", "fossilized-dino"): 883}
 
         self.pokeball_chances = {
             'dive-ball': 11,      # Increased chance when fishing or underwater
@@ -240,7 +247,8 @@ class ItemWindow(QWidget):
             if category_index == 1:  # Fossils
                 filtered_items = [
                     item for item in filtered_items
-                    if isinstance(item, dict) and "item" in item and item["item"] in self.fossil_pokemon
+                    if isinstance(item, dict) and "item" in item
+                    and (item["item"] in self.fossil_pokemon or str(item["item"]).startswith("fossilized-"))
                 ]
             elif category_index == 2:  # TMs and HMs
                 filtered_items = list(filter(lambda item: item.get("type") == "TM", filtered_items))
@@ -571,6 +579,8 @@ class ItemWindow(QWidget):
             fossil_name = search_pokedex_by_id(fossil_id)
             return [self._action_button("Revive %s" % _pname(fossil_name),
                                         fn=lambda: self.Evolve_Fossil(item, fossil_id, fossil_name))]
+        if str(item).startswith("fossilized-"):
+            return self._galar_fossil_buttons(item)
         if self._is_mega(item):
             return [self._mega_action(item)]
         if item == "mega-bracelet":
@@ -1054,15 +1064,44 @@ class ItemWindow(QWidget):
         individual_id, _ = selected
         self._give_held_item_by_id(individual_id, item_name)
 
-    def Evolve_Fossil(self, item_name: str, fossil_id: int, fossil_poke_name: str):
+    def _owned_count(self, item_name):
+        for i in mw.ankimon_db.get_all_items() or []:
+            if str(i.get("item_name") or "").lower() == item_name:
+                return int(i.get("quantity") or 0)
+        return 0
+
+    def _galar_fossil_buttons(self, item):
+        """A Galar fossil half: one Revive button per Pokemon it makes with the other half."""
+        out = []
+        for (a, b), pid in self.galar_fossils.items():
+            if item not in (a, b):
+                continue
+            other = b if item == a else a
+            name = search_pokedex_by_id(pid)
+            have = self._owned_count(other) > 0
+            try:
+                from ..utils import item_display_name
+                other_label = item_display_name(other)
+            except Exception:
+                other_label = other.replace("-", " ").title()
+            out.append(self._action_button(
+                "Revive %s" % _pname(name), have, "" if have else "Needs a %s too." % other_label,
+                lambda o=other, p=pid, n=name: self.Evolve_Fossil(item, p, n, also=o)))
+        return out
+
+    def Evolve_Fossil(self, item_name: str, fossil_id: int, fossil_poke_name: str, also=None):
         if self._item_action_in_progress:
             return
         self._item_action_in_progress = True
         try:
             if not isinstance(fossil_id, int):
                 raise ValueError(f"Invalid fossil id: {fossil_id}")
+            if also and self._owned_count(also) <= 0:
+                raise ValueError(f"You need a {also} too.")
             save_fossil_pokemon(fossil_id)
             self._pokemon_choices_cache = None
+            if also:
+                mw.ankimon_db.update_item_quantity(also, -1)     # Galar: the other half
             self.delete_item(item_name)
             self.starter_window.display_fossil_pokemon(fossil_id, fossil_poke_name)
             from ..singletons import pokemon_pc

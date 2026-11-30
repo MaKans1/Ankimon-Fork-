@@ -537,6 +537,38 @@ def _fled(g):
 
 
 # --------------------------------------------------------------- result --
+def _legend_exp(c, i) -> int:
+    """Total EXP for beating a wild legendary: what a wild battle gives (business.calc_experience,
+    base EXP x level / 7) x the Defeat XP multiplier; level x 4 if its base EXP is unknown."""
+    try:
+        from ..functions.pokedex_functions import get_base_experience
+        base = int(getattr(getattr(c, "source", None), "base_experience", 0) or get_base_experience(int(i)) or 0)
+    except Exception:
+        base = 0
+    if not base:
+        return int(c.level) * 4
+    try:
+        from ..functions.encounter_functions import _xp_multiplier
+        mult = _xp_multiplier("battle.defeat_xp_multiplier", 1.0)
+    except Exception:
+        mult = 1.0
+    return max(1, int(-(-(base * int(c.level) * mult) // 7)))
+
+
+def _sync_buddy(iid):
+    """Reload the buddy after it gained EXP (as Expeditions do), keeping its current HP."""
+    try:
+        from ..singletons import main_pokemon
+        if getattr(main_pokemon, "individual_id", None) == iid:
+            hp = getattr(main_pokemon, "hp", None)
+            from ..functions.update_main_pokemon import update_main_pokemon
+            update_main_pokemon(main_pokemon)
+            if hp is not None:
+                main_pokemon.hp = min(int(hp), int(main_pokemon.max_hp))
+    except Exception:
+        pass
+
+
 def finish(session):
     """gym_battle.finish_session for these fights: catch on a win, remember a
     roamer's damage on a loss. Never records gym progress."""
@@ -568,16 +600,22 @@ def finish(session):
             notes.append("You won, but saving %s failed: %s" % (g.leader, e))
         _meta_set("legend_hp_%d" % i, "")
         survivors = [p for p in session.player_team if not p.fainted]
-        xp_each = max(1, int(c.level * 4 / max(1, len(survivors))))
+        # The EXP a wild battle gives, shared by everyone still standing (user 2026-11-27: the
+        # gym formula, level x 4, gave a Lv 63 Groudon's three survivors 84 each). Paid through
+        # the XP Share path so level-ups and evolutions happen.
+        xp_each = max(1, int(-(-_legend_exp(c, i) // max(1, len(survivors)))))
+        paid = 0
         for p in survivors:
             try:
-                rec = mw.ankimon_db.get_pokemon(p.individual_id)
-                if rec:
-                    rec["xp"] = int(rec.get("xp", 0)) + xp_each
-                    mw.ankimon_db.save_pokemon(rec)
+                from ..singletons import logger, settings_obj, evo_window
+                from ..functions.trainer_functions import xp_share_gain_exp
+                # xp_share_gain_exp halves what it is given, so pass double
+                xp_share_gain_exp(logger, settings_obj, evo_window, None, xp_each * 2, p.individual_id)
+                _sync_buddy(p.individual_id)
+                paid += 1
             except Exception as e:
                 _log("warning", "xp failed for %s: %s" % (p.name, e))
-        if survivors:
+        if paid:
             notes.append("%d XP to each surviving Pokémon." % xp_each)
         try:
             from ..wild import dex

@@ -85,13 +85,8 @@ class Reviewer_Manager:
         main_pkmn_imagefile_path = None
         side = "back" # Default side
         if int(self.settings.get('gui.show_mainpkmn_in_reviewer')) > 0:
-            if image_format == "gif":
-                if self.settings.compute_special_variable('view_main_front') == -1:
-                    side = "front"
-                else:
-                    side = "back"
-            else: # png
-                side = "back"
+            # front or back from the setting alone, stills or GIFs (user 2026-11-27: was GIF-only)
+            side = "front" if self.settings.compute_special_variable('view_main_front') == -1 else "back"
             main_pkmn_imagefile_path = self.main_pokemon.get_sprite_path(side, image_format)
 
         if int(self.settings.get('gui.show_mainpkmn_in_reviewer')) > 0:
@@ -157,9 +152,9 @@ class Reviewer_Manager:
         if int(self.settings.get('gui.show_mainpkmn_in_reviewer')) > 0:
 
             my_poke_html_attributes = ""
-            # SPECIAL CASE: For front-facing GIFs, the animation conflicts with the transform.
-            # We will sacrifice the animation in this case to force the flip using a static class.
-            if image_format == "gif" and side == "front":
+            # SPECIAL CASE: a front view is mirrored to face the foe; the shake animation would
+            # undo the flip, so it's sacrificed for a static class (GIFs and stills alike).
+            if side == "front":
                 my_poke_html_attributes = 'class="force-flip" style="pointer-events:auto; cursor:pointer;"'
             else:
                 # For all other cases, the flipped animation works correctly.

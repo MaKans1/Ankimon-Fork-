@@ -24,7 +24,7 @@
     "gui.show_mainpkmn_in_reviewer": "Show main Pokémon in reviewer. [0: Hide, 1: Same level view, 2: Battle view]",
     "gui.hud_hidden_on_startup": "Hide the Heads-Up Display (HUD) when the reviewer starts.",
     "gui.team_deck_view": "Enable a quick overview of your Pokémon team at the bottom of the deck overview.",
-    "gui.view_main_front": "View front of main Pokémon in reviewer when GIFs are enabled. Set Disabled to show from the back.",
+    "gui.view_main_front": "Show your main Pokémon from the front in the reviewer. Set Disabled to show it from the back.",
     "gui.xp_bar_config": "Enable XP bar in the reviewer to show XP progression for main Pokémon.",
     "gui.xp_bar_location": "Location of the XP bar in the reviewer. [1: Top, 2: Bottom]",
     "audio.sound_effects": "Enable sound effects for various Pokémon actions.",

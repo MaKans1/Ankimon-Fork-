@@ -22,7 +22,7 @@
     "gui.show_mainpkmn_in_reviewer": 1,
     "gui.hud_hidden_on_startup": false,
     "gui.team_deck_view": true,
-    "gui.view_main_front": true,
+    "gui.view_main_front": false,
     "gui.xp_bar_config": true,
     "gui.xp_bar_location": 2,
 

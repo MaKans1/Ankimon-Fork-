@@ -1,6 +1,18 @@
 # Core: general patches (changelog)
 
 Bug fixes and quality-of-life changes on top of Ankimon 2.03. The core is always installed; the big systems (gyms, wild, showdown) are separate packages.
+## 2.9 (November 2026)
+- **Pokédex fits:** the bottom row of names is no longer cut off; if the window is too short, the grid scrolls.
+- **Legendary EXP:** beating a wild legendary now gives the EXP a wild battle would (a Lv 63 Groudon: about 2,700, shared by the Pokémon still standing) instead of level × 4 (84 each for three), and the Pokémon level up and evolve from it straight away.
+- **View Main Pokémon Front works without GIFs:** the setting now shows your Pokémon from the front or the back with still images too (before, stills were always from the back). If your Pokémon now faces you and you'd rather see its back, set it to Disabled.
+- **More animated Megas:** with Reviewer Image as GIF on, Mega Venusaur, Charizard, Blastoise, Mewtwo, Sceptile, Blaziken, Swampert, Aggron, Altaria, Metagross, Latias, Latios, Rayquaza, Diancie and Primal Kyogre and Groudon now animate, and most other Megas now animate from behind and when shiny too.
+- **PP for Expeditions:** the Mart now always stocks Ethers and Elixirs, so you can bring PP for the floors where defenders stall with Rest or Recover, and Max Ethers and Max Elixirs turn up as item finds. (They were never found or sold before.)
+- **Fossils in their own regions:** fossils now turn up as item finds of their own in the region they come from (Helix, Dome and Old Amber in Kanto, Root and Claw in Hoenn, Skull and Armor in Sinnoh, Cover and Plume in Unova, Jaw and Sail in Kalos, and Galar's four fossil halves, which revive in pairs), and the Mart stocks them only there, so every fossil Pokémon can be found.
+- **TMs priced by strength:** Mart TMs cost 1,000, 4,000 or 10,000 by tier, and the Mart stocks mostly the cheaper ones. TMs found while reviewing are low or mid tier; the strongest come from gym leaders' loot and the Mart.
+- **Shiny newest Megas:** Mega Scolipede, Scrafty, Eelektross, Pyroar, Malamar, Barbaracle, Dragalge and Falinks now have shiny sprites, animated too, recoloured from their regular ones with each Pokémon's own shiny colours.
+- **Mega Metagross from behind:** your Mega Metagross now shows its real back in battle, shiny too (it showed a second front view).
+- **Megas look like Megas everywhere:** today's Mega now shows as its Mega (shiny if it is one) in the team window, the buddy button, the team cards on the deck screen and its details, not just in battle.
+
 ## 2.8.1 (November 2026)
 - **Sharper Mega sprites:** 67 Mega and Primal Pokémon now have hand-drawn sprites in the same pixel style as every other Pokémon (front, back and shiny), from the Smogon Sprite Project, instead of the blurry ones. Your own Mega now shows a real back sprite in battle, and shiny Megas look shiny. Animated Megas are unchanged.
 - **Shiny sprites everywhere:** shiny Pokémon (and female and Unown-letter ones) now show their own sprite in the team slots, the evolution screens and the catch-or-release window after a wild battle, not the regular one.

@@ -300,15 +300,17 @@ USELESS_ITEMS = {
     "resist-wing",
     "swift-wing",
     "zinc",
-    # Rare candy and PP / elixirs
+    # Rare candy and PP / elixirs. Ether and Elixir are sold in the Mart's always-in-stock
+    # list instead; Max Ether / Max Elixir are item finds (FIND_ONLY, 2026-11-27).
     "rare-candy",
     "pp-max",
     "pp-up",
-    "max-elixir",
-    "max-ether",
     "elixir",
     "ether",
 }
+
+# Found while reviewing, never in the Mart's daily items.
+FIND_ONLY = {"max-ether", "max-elixir"}
 
 
 def _mega_only(name):
@@ -353,6 +355,8 @@ def random_item():
             continue                    # trial / gym / Titan rewards, never random drops
         if name.endswith("-tera-shard"):
             continue                    # Tera Shards: Paldea leaders drop the one their ace used
+        if name.endswith("-fossil") or name.startswith("fossilized-") or name == "old-amber":
+            continue                    # fossils: a find of their own, in their region (below)
 
         item_names.append(name.lower())         # "Peat-Block.png" -> peat-block (2026-11-03)
 
@@ -365,6 +369,18 @@ def random_item():
             return stone
     except Exception:
         pass
+
+    # --- Fossils: a find of their own, only in their region (user 2026-11-21)
+    try:
+        from .wild.wild_rules import goal_bonus as _goal_bonus
+        _fossil_bonus = _goal_bonus()               # rare finds double after the daily goal
+    except Exception:
+        _fossil_bonus = 1
+    if random.random() < FOSSIL_FIND_CHANCE * _fossil_bonus:
+        fossil = _regional_fossil()
+        if fossil:
+            give_item(fossil)
+            return fossil
 
     # --- TM drops ------------------------------------------------------
     # The Bag_TM_* sprites are all in USELESS_ITEMS, so the pool above can
@@ -435,16 +451,69 @@ def item_display_name(item):
 
 
 def _random_tm_move():
-    """A random move that some Pokémon can learn by TM."""
+    """A TM for an item find: mostly low tier, some mid tier, never the top tier -
+    those come from gym bosses and the Mart (user 2026-11-21)."""
     try:
         import json
         from .resources import pokemon_tm_learnset_path
         with open(pokemon_tm_learnset_path, "r", encoding="utf-8") as f:
             learnset = json.load(f)
-        pool = {m for moves in learnset.values() for m in moves}
-        return random.choice(sorted(pool)) if pool else None
+        pool = sorted({m for moves in learnset.values() for m in moves})
+        picks = pick_tms(pool, 1, random, TM_FIND_WEIGHTS)
+        return picks[0] if picks else None
     except Exception:
         return None
+
+
+# TM tiers (data_files/move_tiers.json - the tiers move_seal uses: 0 weak, 1 mid, 2 strong).
+# Every tier-2 TM is in some gym leader's loot pool (gym/rewards.py). User 2026-11-21.
+TM_FIND_WEIGHTS = {0: 3, 1: 1}              # item finds while reviewing: 75% / 25%, no tier 2
+TM_SHOP_WEIGHTS = {0: 6, 1: 3, 2: 1}        # the Mart's daily TMs: 60% / 30% / 10%
+TM_TIER_PRICE = {0: 1000, 1: 4000, 2: 10000}
+
+
+def tm_tier(move) -> int:
+    """A TM move's tier: 0, 1 or 2 (1 if unknown)."""
+    try:
+        from .functions.move_seal import _tiers, _id
+        return int(_tiers().get(_id(move), 1))
+    except Exception:
+        return 1
+
+
+def pick_tms(items, n, rng=random, weights=None, key=lambda x: x):
+    """n different TMs from items: each pick rolls a tier by weights (tiers not in
+    weights never come up), then a TM of that tier."""
+    weights = TM_FIND_WEIGHTS if weights is None else weights
+    by = {}
+    for it in items:
+        t = tm_tier(key(it))
+        if weights.get(t):
+            by.setdefault(t, []).append(it)
+    out = []
+    for _ in range(int(n)):
+        tiers = [t for t in sorted(by) if by[t]]
+        if not tiers:
+            break
+        t = rng.choices(tiers, weights=[weights[x] for x in tiers], k=1)[0]
+        it = rng.choice(by[t])
+        by[t].remove(it)
+        out.append(it)
+    return out
+
+
+FOSSIL_FIND_CHANCE = 0.10       # of item finds in a region with fossils (user 2026-11-21)
+
+
+def _regional_fossil():
+    """A random fossil of the region you're in that has an item sprite, or None."""
+    try:
+        from .wild import wild_rules as _wild
+        here = _wild.fossils_here()
+    except Exception:
+        return None
+    have = [f for f in here if os.path.exists(os.path.join(items_path, f + ".png"))]
+    return random.choice(have) if have else None
 
 
 def _tm_sprite_for_move(move_name):
@@ -484,7 +553,7 @@ def daily_item_list():
         # Filter out excluded items
         if (
             not get_item_price(item_name)              # 0 or no price at all
-            or item_name in USELESS_ITEMS
+            or item_name in USELESS_ITEMS or item_name in FIND_ONLY
             or any(item_name.endswith(suffix) for suffix in excluded_suffixes)
             # rewards from later regions: Z-Crystals, Tera Shards, key items
             or item_name in REWARD_ONLY or item_name == "z-ring"

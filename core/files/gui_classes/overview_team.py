@@ -234,6 +234,12 @@ def _build_card_html(pokemon: dict[str, Any], id_prefix: str) -> str:
         gender,
         form=pokemon.get("special_form"),
     )
+    try:        # today's Mega looks like one here too (user 2026-11-21)
+        from ..functions import mega as _mega
+        sprite_path = _mega.look(pokemon.get("individual_id"), pokemon.get("id", 132),
+                                 pokemon.get("shiny", False), gender) or sprite_path
+    except Exception:
+        pass
     sprite_src = png_to_base64(sprite_path)
 
     bg_style = _bg_style_from_types(types)

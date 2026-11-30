@@ -630,8 +630,8 @@ class CampDialog(QDialog):
                 grid.addWidget(b, i // 3, i % 3)
             v.addLayout(grid)
         else:
-            v.addWidget(QLabel("Your bag has no Potions, Revives or Full Heals. "
-                               "(The Ankimon Mart sells them.)"))
+            v.addWidget(QLabel("Your bag has no Potions, Revives, Full Heals, Ethers or Elixirs. "
+                               "(The Ankimon Mart always has them.)"))
         if self.note:
             n = QLabel(self.note)
             n.setStyleSheet("color:#2E86C1;")

@@ -30,6 +30,7 @@ from aqt.theme import theme_manager
 from ..functions.pokedex_functions import find_details_move
 
 from ..utils import give_item, daily_item_list, get_item_price, get_item_description
+from ..utils import pick_tms, tm_tier, TM_SHOP_WEIGHTS, TM_TIER_PRICE
 from ..resources import items_path, user_path, pokemon_tm_learnset_path
 
 # Daily Rotating Items Pool
@@ -47,10 +48,11 @@ def _pool_here(n=0):
         return DAILY_ITEMS_POOL
 
 # Standard Items
-# Always in stock - heals and revives for Expeditions (no Poke Balls)
+# Always in stock - heals, revives and PP for Expeditions (no Poke Balls). Ether and Elixir
+# added 2026-11-27 (user: keep PP relevant with an always-stocked item, no camp refill).
 STANDARD_ITEMS = [{"name": n} for n in (
     "potion", "super-potion", "hyper-potion", "max-potion", "full-restore",
-    "revive", "max-revive", "full-heal")]
+    "revive", "max-revive", "full-heal", "ether", "elixir")]
 
 # Sell Duplicate Items (user 2026-11-02): item categories that are never used up -
 # evolution items, held items, plates, type boosters, gems, Tera Shards, Mega
@@ -402,7 +404,7 @@ class PokemonShopManager:
 
         if is_tm:
             item["UI_NAME"] = _item_name(item["name"], is_tm=True)
-            item["price"] = self.tm_price
+            item["price"] = self.tm_price_for(item["name"])
             # Description for TMs: fixed string
             description_text = (
                 f"Allows a Pokémon to be taught the move {item['UI_NAME']} (if able)"
@@ -597,7 +599,13 @@ class PokemonShopManager:
 
         tm_pool = self.get_tm_pool()
         seed = datetime.now().strftime("%Y-%m-%d")
-        return random.Random(seed).sample(tm_pool, self.number_of_daily_items)
+        # mostly low-tier TMs, some mid, now and then a top-tier one (user 2026-11-21)
+        return pick_tms(tm_pool, self.number_of_daily_items, random.Random(seed), TM_SHOP_WEIGHTS,
+                        key=lambda t: t["name"])
+
+    def tm_price_for(self, move):
+        """TMs cost more the stronger their tier: 1,000 / 4,000 / 10,000 (user 2026-11-21)."""
+        return TM_TIER_PRICE.get(tm_tier(move), self.tm_price)
 
     def get_tm_pool(self) -> list[str]:
         with open(pokemon_tm_learnset_path, "r") as f:
@@ -612,7 +620,7 @@ class PokemonShopManager:
             {
                 "name": tm,
                 "description": f"Allows a Pokémon to be taught the move {tm} (if able).",
-                "price": self.tm_price,
+                "price": self.tm_price_for(tm),
                 "item_type": "TM",
             }
             for tm in all_tms
@@ -682,7 +690,7 @@ class PokemonShopManager:
                 continue
             name = str(it.get("item_name") or "")
             tm = cat == TM_CATEGORY
-            price = int(it.get("cost") or 0) or (self.tm_price if tm else int(get_item_price(name) or 0))
+            price = int(it.get("cost") or 0) or (self.tm_price_for(name) if tm else int(get_item_price(name) or 0))
             if price // 2 <= 0 or not name:
                 continue
             label = ("TM " if tm else "") + _item_name(name, is_tm=tm)
@@ -748,9 +756,8 @@ class PokemonShopManager:
         self.todays_daily_items = random.sample(
             _pool_here(self.number_of_daily_items), self.number_of_daily_items
         )
-        self.todays_daily_tms = random.sample(
-            self.get_tm_pool(), self.number_of_daily_items
-        )
+        self.todays_daily_tms = pick_tms(self.get_tm_pool(), self.number_of_daily_items, random,
+                                         TM_SHOP_WEIGHTS, key=lambda t: t["name"])
 
         # SAVE IMMEDIATELY - before GUI refresh
         data = {
